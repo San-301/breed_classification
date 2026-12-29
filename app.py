@@ -238,26 +238,58 @@ elif app_mode == "Analyzer":
 
     st.title("🔍 Breed Analyzer")
 
-    input_type = st.radio("Input", ["Upload", "Camera"], horizontal=True)
 
-    file = st.file_uploader("Upload Image", type=None) \
-        if input_type=="Upload" else st.camera_input("Capture")
+    input_type = st.radio(
+            "Input",
+            ["Upload", "Camera"],
+            horizontal=True    
+        )
+
+    if input_type == "Upload":
+        file = st.file_uploader(
+            "Upload Image",
+            type=["jpg", "jpeg", "png", "webp"],
+            key="image_uploader"
+        )
+    else:
+        file = st.camera_input(
+            "Capture",
+            key="camera_capture"
+        )
 
     if file:
         try:
-            img = Image.open(file).convert("RGB")
-        except:
-            st.error("Invalid image file")
+            file_bytes = file.getvalue()
+
+            if not file_bytes:
+                st.error("Uploaded image is empty.")
+                st.stop()
+
+            import io
+
+            img = Image.open(io.BytesIO(file_bytes))
+            img.load()
+            img = img.convert("RGB")
+
+            # Convert PIL image into NumPy array
+            img_array = np.array(img)
+
+            display_img = enhance_display_image(img)
+
+        except Exception as e:
+            st.error(f"Image loading error: {e}")
             st.stop()
-
-        display_img = enhance_display_image(img)
-
+        
         # SIDE BY SIDE UI
         col1, col2 = st.columns(2)
 
         with col1:
             st.markdown("### 📥 Input Image")
-            st.image(display_img, use_container_width=True)
+            st.image(
+                np.array(display_img),
+                channels="RGB",
+                width=500
+            )    
 
         with col2:
             st.markdown("### 🧠 Detection Output")
@@ -277,7 +309,11 @@ elif app_mode == "Analyzer":
                     boxed_display = enhance_display_image(boxed)
 
                     with col2:
-                        output_placeholder.image(boxed_display, use_container_width=True)
+                        output_placeholder.image(
+                            np.array(boxed_display),
+                            channels="RGB",
+                            width=500
+                        )
 
                     # LIMIT GRID SIZE (better UX)
                     st.markdown("---")
