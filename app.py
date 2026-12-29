@@ -87,15 +87,18 @@ def detect_animals(img):
 
 
 def enhance_display_image(img):
+    # Resize for UI
+    img = img.resize((900, 600))
     img = img.copy()
     img.thumbnail((900, 600))
 
+    # Apply same enhancements as output
     img = ImageEnhance.Sharpness(img).enhance(1.6)
     img = ImageEnhance.Contrast(img).enhance(1.2)
     img = ImageEnhance.Brightness(img).enhance(1.05)
 
     return img
-    
+
 # ==============================
 # DRAW BOXES
 # ==============================
@@ -150,7 +153,7 @@ def classify(img, user_location):
     else:
         label = CLASS_NAMES[top_idx[0]]
 
-   
+
     confidence = float(top1)
 
     # Geo boost
@@ -238,58 +241,26 @@ elif app_mode == "Analyzer":
 
     st.title("🔍 Breed Analyzer")
 
+    input_type = st.radio("Input", ["Upload", "Camera"], horizontal=True)
 
-    input_type = st.radio(
-            "Input",
-            ["Upload", "Camera"],
-            horizontal=True    
-        )
-
-    if input_type == "Upload":
-        file = st.file_uploader(
-            "Upload Image",
-            type=["jpg", "jpeg", "png", "webp"],
-            key="image_uploader"
-        )
-    else:
-        file = st.camera_input(
-            "Capture",
-            key="camera_capture"
-        )
+    file = st.file_uploader("Upload Image", type=None) \
+        if input_type=="Upload" else st.camera_input("Capture")
 
     if file:
         try:
-            file_bytes = file.getvalue()
-
-            if not file_bytes:
-                st.error("Uploaded image is empty.")
-                st.stop()
-
-            import io
-
-            img = Image.open(io.BytesIO(file_bytes))
-            img.load()
-            img = img.convert("RGB")
-
-            # Convert PIL image into NumPy array
-            img_array = np.array(img)
-
-            display_img = enhance_display_image(img)
-
-        except Exception as e:
-            st.error(f"Image loading error: {e}")
+            img = Image.open(file).convert("RGB")
+        except:
+            st.error("Invalid image file")
             st.stop()
-        
+
+        display_img = enhance_display_image(img)
+
         # SIDE BY SIDE UI
         col1, col2 = st.columns(2)
 
         with col1:
             st.markdown("### 📥 Input Image")
-            st.image(
-                np.array(display_img),
-                channels="RGB",
-                width=500
-            )    
+            st.image(display_img, use_container_width=True)
 
         with col2:
             st.markdown("### 🧠 Detection Output")
@@ -309,11 +280,7 @@ elif app_mode == "Analyzer":
                     boxed_display = enhance_display_image(boxed)
 
                     with col2:
-                        output_placeholder.image(
-                            np.array(boxed_display),
-                            channels="RGB",
-                            width=500
-                        )
+                        output_placeholder.image(boxed_display, use_container_width=True)
 
                     # LIMIT GRID SIZE (better UX)
                     st.markdown("---")
@@ -415,14 +382,14 @@ elif app_mode == "Learning Lab":
             if st.button("Submit"):
                 save_dir = f"training_queue/{label}"
                 os.makedirs(save_dir, exist_ok=True)
-               
+
                 img.save(f"{save_dir}/{selected}")
                 st.info("Data saved. Model retraining required externally.")
                 os.remove(path)
 
                 st.success("Saved")
                 st.rerun()
-                
+
 
         with c2:
             if st.button("Delete"):
